@@ -28,7 +28,7 @@
 clippy-core  /  pull requests                                  release freeze in 60 minutes
 
 #341  Custom aliases for short links     Priya   approved   "needs rebase"
-#343  Rate limiting per API key          Tomas   approved   "needs rebase"
+#343  Rate limiting per client IP        Tomas   approved   "needs rebase"
 #344  Run the container as non-root     Maya    approved   "needs rebase"
 
 merge queue: empty        reviewers online: you
@@ -310,7 +310,7 @@ Answer the questions in `SUBMISSION.md` in **your fork** (paste output in code b
 1. Pick one conflict. Paste the conflict markers as Git left them, then the resolved lines, and explain what each side was trying to do.
 2. Why is `git checkout --ours file` (or `--theirs`) usually the wrong way to resolve a conflict in `config.yaml`? Which of the three conflicts would it have silently broken?
 3. What does `git merge --abort` do, and when did you use it (or when would you)?
-4. Why did the order in which you merged the three branches change which conflicts you saw? What could the team do to see fewer conflicts?
+4. Would you see the same conflicts if you merged the three branches in another order? (Try it: `./setup.sh`, then merge `feature/container` first.) What could the team do to see fewer conflicts?
 5. Paste the output of `./verify.sh`. It must end with **ALL CHECKS PASSED**.
 6. **Tear down.** Paste the output of `./verify-teardown.sh`. It must end with **TEARDOWN VERIFIED**.
 <!-- submission:end -->

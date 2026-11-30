@@ -24,7 +24,7 @@ Answer in your own words. Where a question asks for output, paste it in a code b
 
 <!-- replace this line with your answer -->
 
-### Q4. Why did the order in which you merged the three branches change which conflicts you saw? What could the team do to see fewer conflicts?
+### Q4. Would you see the same conflicts if you merged the three branches in another order? (Try it: `./setup.sh`, then merge `feature/container` first.) What could the team do to see fewer conflicts?
 
 **Your answer:**
 
