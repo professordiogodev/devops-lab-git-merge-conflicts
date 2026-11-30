@@ -21,32 +21,82 @@ The rules of the queue: nobody's work may disappear, and `main` must still build
 > - Merge all three into `main` and resolve every conflict **on purpose**
 > - Make sure the merged result is correct, not merely conflict-free
 
-**Time:** 40-50 min | **Cost:** free | **You need:** Git in your Ubuntu environment
+**Time:** 60 min | **Cost:** free | **You need:** Git in your Ubuntu environment
+
+> [!NOTE]
+> **First merge conflict?** Good: by the end of this lab they will not scare you. Every merge below shows what Git prints and what the conflicted file looks like. Your job is to decide what the file should say.
+
+---
+
+## Before you start: what a conflict is
+
+Two branches changed **the same lines** of a file in different ways. Git cannot know which version you want, so it stops, writes **both** versions into the file between markers, and waits for you:
+
+```text
+<<<<<<< HEAD
+what the branch you are ON has (here: main)
+=======
+what the branch you are MERGING IN has
+>>>>>>> feature/something
+```
+
+To resolve it: open the file, write what it should really say (often a combination of both sides), **delete the three marker lines**, save. Then `git add FILE` tells Git "this one is resolved", and `git commit --no-edit` finishes the merge with Git's default message.
+
+Two safety nets:
+
+- `git status` always tells you which files are still in conflict (`UU` in the short form, "both modified" in the long one).
+- `git merge --abort` throws away a half-finished merge and puts everything back as it was before.
+
+> [!TIP]
+> Every `git merge` and `git commit` below has `--no-edit`: without it Git opens a text editor for the message. If you ever land in a full-screen editor with `~` on the left (vim), press `Esc`, type `:wq` and press `Enter`.
 
 ---
 
 ## Part 0 - Open the queue
 
-Fork this repository, clone your fork, and run:
+Fork this repository, clone your fork, go into its folder and run the setup:
 
 ```bash
+cd devops-lab-git-merge-conflicts
 ./setup.sh
 ```
 
-You get a repository in `sandbox/clippy` with `main` and three branches. Work inside `sandbox/clippy`.
+It ends by listing the branches:
+
+```text
+Ready: /home/you/devops-lab-git-merge-conflicts/sandbox/clippy
+  feature/aliases
+  feature/container
+  feature/ratelimit
+* main
+```
+
+Three teammates each opened a pull request: Priya's `feature/aliases`, Tomas's `feature/ratelimit` and Maya's `feature/container`. Go into the repository; **work there for the rest of the lab**:
+
+```bash
+cd sandbox/clippy
+```
 
 ---
 
 ## Part 1 - Recon: read the three pull requests
 
-For each of the three branches, run:
+For each branch, see its commits and what it changed (`main..BRANCH` = "commits on BRANCH that main does not have"; `--stat` = only the file names and counts):
 
 ```bash
 git log --oneline main..feature/aliases
+git diff main...feature/aliases --stat
 git diff main...feature/aliases
 ```
 
-(and the same for `ratelimit` and `container`). Note which **files and lines** each branch changes. Draw a small table: file, branch A, branch B, branch C.
+and the same for `feature/ratelimit` and `feature/container`. In the full diff, lines starting with `-` were removed and lines starting with `+` were added. Note which **files and lines** each branch changes. Draw a small table:
+
+| File | aliases (Priya) | ratelimit (Tomas) | container (Maya) |
+|------|-----------------|-------------------|------------------|
+| `config.yaml` | | | |
+| `requirements.txt` | | | |
+| `app.py` | | | |
+| `Dockerfile` | | | |
 
 > **Predict** Before merging anything: which files do you expect to conflict, and between which branches? Which will **not** conflict even though two branches changed them?
 
@@ -54,22 +104,116 @@ git diff main...feature/aliases
 
 ## Part 2 - Merge them, one at a time
 
-Merge `feature/aliases` first, then `feature/ratelimit`, then `feature/container`, each with `git merge`. For every merge that stops with a conflict:
+### Merge 1: aliases
 
-1. `git status` shows which files are in conflict. `git diff` shows the markers.
-2. Open the file and read **both sides**. Decide what the file should say once both features are present. Edit it by hand. Do not just pick a side.
-3. Check there are no `<<<<<<<`, `=======` or `>>>>>>>` lines left (`git grep -n '<<<<<<<'`).
-4. `git add` the file, then `git commit` to finish the merge.
+```bash
+git merge --no-edit feature/aliases
+```
 
-> **Break it** Before you resolve the **second** merge, try the shortcut on one file: `git checkout --theirs config.yaml`. Look at what is left in the file. Which feature just disappeared? Undo it with `git merge --abort` and start that merge again. (Abort throws away the half-finished merge safely, learn that command now.)
+```text
+Updating e2d29a3..8432190
+Fast-forward
+```
+
+No conflict: `main` had not moved, so Git just moved `main` forward to Priya's commit ("fast-forward").
+
+### Merge 2: ratelimit
+
+```bash
+git merge --no-edit feature/ratelimit
+```
+
+```text
+Auto-merging app.py
+CONFLICT (content): Merge conflict in app.py
+Auto-merging config.yaml
+CONFLICT (content): Merge conflict in config.yaml
+Auto-merging requirements.txt
+CONFLICT (content): Merge conflict in requirements.txt
+Automatic merge failed; fix conflicts and then commit the result.
+```
+
+Three conflicts. `git status --short` shows them as `UU`. (The `Dockerfile` change merged by itself: only Tomas touched it so far.)
+
+> **Break it** Before you resolve, try the tempting shortcut on one file: `git checkout --theirs config.yaml`, then `cat config.yaml`. Which feature just disappeared? Undo the whole merge with `git merge --abort`, check with `git status` that you are back to a clean `main`, and run the merge command again.
+
+Now resolve each file. Open it in your editor.
+
+**`requirements.txt`** looks like this:
+
+```text
+fastapi==0.115.5
+uvicorn==0.32.1
+<<<<<<< HEAD
+pydantic==2.10.3
+=======
+slowapi==0.1.9
+>>>>>>> feature/ratelimit
+```
+
+Both sides added a line at the end. Both packages are needed: keep both lines, each once, and delete the markers.
+
+**`config.yaml`** has a bigger block:
+
+```text
+limits:
+  max_url_length: 2048
+<<<<<<< HEAD
+  max_alias_length: 32
+features:
+  qr: false
+  aliases: true
+=======
+  rate_per_minute: 60
+features:
+  qr: false
+  ratelimit: true
+>>>>>>> feature/ratelimit
+```
+
+The final file must have **both** limits under `limits:` and **both** flags under `features:`, each key once. Keep the indentation (two spaces): in YAML, the spaces decide what belongs to what.
+
+**`app.py`**: both branches added a different parameter to the same function, `alias=None` and `ip=None`. The final signature must accept both: `def shorten(url, alias=None, ip=None):`.
+
+When all three files are clean, check that no marker is left, then mark them resolved and finish the merge:
+
+```bash
+git grep -n '<<<<<<<'
+git add config.yaml requirements.txt app.py
+git commit --no-edit
+```
+
+`git grep` prints nothing when no marker is left. The commit prints `[main ...] Merge branch 'feature/ratelimit'`.
+
+### Merge 3: container
+
+```bash
+git merge --no-edit feature/container
+```
+
+This time only the `Dockerfile` conflicts (`config.yaml` merged by itself: Maya changed the port, a line nobody else touched). The conflict:
+
+```text
+<<<<<<< HEAD
+RUN pip install --no-cache-dir -r requirements.txt
+=======
+RUN pip install -r requirements.txt && adduser --system clippy
+USER clippy
+>>>>>>> feature/container
+```
+
+Tomas added `--no-cache-dir`; Maya added a non-root user. Combine them into **one** `RUN` line that has both, followed by `USER clippy`. Then `git grep`, `git add Dockerfile` and `git commit --no-edit` as before.
 
 > **Think** Some conflicts are *textual* (the same line) and some are *semantic* (Git merges cleanly and the result is still wrong, for example two branches both add a `pip install` line). Which did you meet here?
 
-Pay attention to these three, they are the classic traps:
-
-- `requirements.txt`: both sides appended a line. Both lines must survive, and each package must appear once.
-- `app.py`: two branches changed the same function signature. The final signature must support both features.
-- `Dockerfile`: two branches changed the same `RUN` line differently. Combine them into **one** command.
+> **Stuck?**
+>
+> | You see | It means | Do this |
+> |---------|----------|---------|
+> | `error: Committing is not possible because you have unmerged files.` | a file is still not `git add`ed | `git status`, then `git add` the files marked `UU` |
+> | `fatal: You have not concluded your merge (MERGE_HEAD exists).` | you started a new merge before finishing the last | finish it (`git add` + `git commit --no-edit`) or `git merge --abort` |
+> | a mess you cannot follow any more | | `git merge --abort` and start that merge again; nothing is lost |
+> | you want to start the whole lab over | | `cd ../..` and `./setup.sh` |
 
 ---
 
@@ -78,21 +222,24 @@ Pay attention to these three, they are the classic traps:
 A clean merge is not a correct merge. Before you approve your own merge, read the final files as if somebody else had written them:
 
 ```bash
-git diff main~3 main -- config.yaml Dockerfile requirements.txt app.py
+cat config.yaml Dockerfile requirements.txt app.py
 python3 -m py_compile app.py
 ```
 
-Read the final `Dockerfile` as if you were about to build it. Does the order of lines make sense (user created before it is used)? Does the port in `config.yaml` match the port in the Dockerfile?
+`py_compile` prints nothing when the Python file is valid. Read the final `Dockerfile` as if you were about to build it. Does the order of lines make sense (user created before it is used)? Does the port in `config.yaml` match the port in the Dockerfile?
 
 ---
 
 ## Part 4 - Prove it
 
+Go back to the lab folder and run the checker:
+
 ```bash
+cd ../..
 ./verify.sh
 ```
 
-It checks that all three branches are merged, that no markers remain and that **every author's change survived**.
+It checks that all three branches are merged, that no markers remain and that **every author's change survived**. Each line starts with `PASS` or `FAIL` and names the author whose change it checks, for example `FAIL  config.yaml: rate limit per minute (Tomas)`. Fix what is red inside `sandbox/clippy` (edit, `git add`, `git commit -m "..."`) and run it again until it ends with **ALL CHECKS PASSED (19/19)**.
 
 ---
 
