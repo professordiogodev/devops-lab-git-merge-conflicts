@@ -1,20 +1,14 @@
 # LAB | Git: The Three-Way Collision
 
+**In short:** three teammates changed the same files, and you must merge all three into `main`. You resolve each conflict on purpose, and you check that the merged result really works, not just that the red text is gone.
+
+| You start with | You finish with |
+|----------------|-----------------|
+| three approved branches that all changed `config.yaml` | all three merged into `main`, every author's settings kept, and a green `verify.sh` |
+
 ## The situation
 
-```text
-clippy-core  /  pull requests                                  release freeze in 60 minutes
-
-#341  Custom aliases for short links     Priya   approved   "needs rebase"
-#343  Rate limiting per client IP        Tomas   approved   "needs rebase"
-#344  Run the container as non-root     Maya    approved   "needs rebase"
-
-merge queue: empty        reviewers online: you
-```
-
-Three pull requests, three approvals, and every one of them touched `config.yaml`. Each author wrote "needs rebase" under their own PR, and each is waiting for somebody else to merge first, because everybody remembers last month. You are the maintainer on duty, so you are the one who merges.
-
-The rules of the queue: nobody's work may disappear, and `main` must still build. A pull request that merges without a conflict is not necessarily correct, and one that conflicts is not necessarily wrong. Your job is to **review the result**, not to make the red text go away.
+The release freeze is in 60 minutes. Three approved pull requests are waiting, from Priya (custom aliases), Tomas (rate limiting) and Maya (run the container as non-root), and every one touched `config.yaml`. You are the maintainer on duty, so you merge. Rule: nobody's work may disappear, and `main` must still work.
 
 > **Your mission**
 > - Read each branch to understand what its author wanted
@@ -137,7 +131,7 @@ Three conflicts. `git status --short` shows them as `UU`. (The `Dockerfile` chan
 
 > **Break it** Before you resolve, try the tempting shortcut on one file: `git checkout --theirs config.yaml`, then `cat config.yaml`. Which feature just disappeared? Undo the whole merge with `git merge --abort`, check with `git status` that you are back to a clean `main`, and run the merge command again.
 
-Now resolve each file. Open it in your editor.
+Now resolve each file. Open it with nano, for example `nano requirements.txt` (`Ctrl+O`, `Enter` saves, `Ctrl+X` closes).
 
 **`requirements.txt`** looks like this:
 
